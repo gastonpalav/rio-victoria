@@ -1133,3 +1133,63 @@ a.staff-cell:hover .staff-name {
   font-weight: 700;
   color: var(--alert-paint);
 }
+
+/* ---------- La regla dentro de otra página (iframe) ---------- */
+/* El alto lo pone el iframe: la pared lo llena entero, sin el mínimo pensado para una pantalla completa. */
+.embed .wall {
+  height: 100vh;
+  min-height: 0;
+  --under-bars: 0px;
+}
+.embed-more {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 2.5px solid var(--paint);
+  font: 800 17px var(--font-display), sans-serif;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+.embed-more:hover {
+  background: var(--paint);
+  color: var(--wall);
+}
+
+/* El código para copiar, al pie de la página del puerto */
+.embed-code {
+  padding: 28px var(--gutter) 0;
+  max-width: 720px;
+}
+.embed-code summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px 0;
+}
+.embed-code p {
+  margin: 4px 0 10px;
+  color: var(--paint-soft);
+  font-size: 15px;
+}
+.embed-code textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 2px solid var(--paint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--paint);
+  font: 13px/1.4 ui-monospace, monospace;
+  resize: vertical;
+}
+.embed-code button {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2.5px solid var(--paint);
+  border-radius: 0;
+  background: var(--paint);
+  color: var(--wall);
+  font: 700 16px var(--font-body), sans-serif;
+  cursor: pointer;
+}

@@ -8,6 +8,8 @@ import { InaForecast } from "./InaForecast";
 import { Upstream } from "./Upstream";
 import { StationPicker } from "./StationPicker";
 import { ShareImage } from "./ShareImage";
+import { EmbedCode } from "./EmbedCode";
+import { embedSnippet, siteUrl } from "@/lib/site";
 import { SourceFooter } from "./SourceFooter";
 import { WindBand } from "./WindBand";
 import { YearFacts } from "./YearFacts";
@@ -39,6 +41,7 @@ export async function StationView({ slug }: { slug: string }) {
         <InaForecast ina={ina} station={station} withEstimate={forecast !== null} />
         <YearFacts rate={rate} daysAboveAlert={daysAboveAlert} lastYearM={lastYearM} nowM={station.heightM} alertM={station.alertM} evacuationM={station.evacuationM} />
       </main>
+      <EmbedCode snippet={embedSnippet(siteUrl(), station.slug, station.name)} name={station.name} />
       <SourceFooter />
     </div>
   );
