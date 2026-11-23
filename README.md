@@ -50,6 +50,18 @@ En Victoria, al 19/11/2026 (181 días de prueba): error medio de 1 cm a un día,
 
 Límites conocidos: el año de historia tiene una sola creciente, así que con el río muy alto hay pocos casos para medir. Y la forma del modelo y el ancho del rango se eligieron mirando esos mismos ~180 días de prueba, así que los errores publicados son algo optimistas; la mejora sobre simplemente seguir la tendencia es modesta (del orden del 15%).
 
+## En otra página
+
+Cualquier sitio puede mostrar la regla de un puerto con un iframe. El código para copiar está al pie de la página de cada puerto:
+
+```html
+<iframe src="https://<dominio>/victoria/embed" title="Altura del río en Victoria" width="100%" height="560" style="border:0;max-width:480px" loading="lazy"></iframe>
+```
+
+- `/{puerto}/embed` es la regla sola, con la gráfica y los botones de período. Se actualiza sola y, si Prefectura deja de publicar, lo avisa igual que la página.
+- Solo esa ruta se deja insertar (`frame-ancestors *`). El resto del sitio manda `frame-ancestors 'self'`, para que nadie meta la página completa dentro de la suya.
+- No se indexa en buscadores: la página del puerto sigue siendo la canónica.
+
 ## API pública
 
 Sin autenticación, con CORS abierto y caché de 5 minutos.
