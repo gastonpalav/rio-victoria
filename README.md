@@ -78,13 +78,14 @@ curl "https://<dominio>/api/stations/victoria/readings?from=2026-10-01&to=2026-1
 ```json
 {
   "slug": "victoria", "name": "Victoria", "river": "PARANA",
-  "heightM": 4.85, "ts": "2026-11-18T19:00:00.000Z",
+  "heightM": 4.85, "ts": "2026-11-18T19:00:00.000Z", "prevHeightM": 4.84,
+  "refHeightM": 4.80, "refTs": "2026-11-17T19:00:00.000Z",
   "trend": "crece", "level": "alerta",
   "alertM": 4.6, "evacuationM": 4.9, "stale": false
 }
 ```
 
-`level` es `normal`, `alerta`, `evacuacion` o `sin-umbral`. Las horas van en UTC; Prefectura publica en hora argentina (UTC−3).
+`level` es `normal`, `alerta`, `evacuacion` o `sin-umbral`. `trend` (`crece`, `baja` o `estable`) compara `heightM` con `refHeightM`: la lectura de hace 24 h, o la última antes de un hueco (hasta 72 h; `refTs` dice cuál). Si no hay ninguna en ese rango, `trend`, `refHeightM` y `refTs` son `null` aunque haya altura. `prevHeightM` es la lectura anterior, como la publica Prefectura. Las horas van en UTC; Prefectura publica en hora argentina (UTC−3).
 
 ## Correrlo local
 
