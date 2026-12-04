@@ -100,6 +100,23 @@ describe("repo", () => {
     expect(all.find((s) => s.slug === "rosario")!.reference).toBeNull(); // sin lecturas
   });
 
+  it("una lectura de exactamente 72 h antes todavía sirve de referencia", async () => {
+    await upsertReadings(db, 260, [
+      { ts: new Date("2026-12-04T06:00:00Z"), heightM: 5.41 },
+      { ts: new Date("2026-12-01T06:00:00Z"), heightM: 5.42 },
+    ], "tabla");
+    const v = (await getStations(db)).find((s) => s.slug === "victoria")!;
+    expect(v.reference).toEqual({ ts: new Date("2026-12-01T06:00:00Z"), heightM: 5.42 });
+  });
+
+  it("un puerto con una sola lectura no tiene referencia ni anterior", async () => {
+    await upsertReadings(db, 260, [{ ts: new Date("2026-12-04T06:00:00Z"), heightM: 5.41 }], "tabla");
+    const v = (await getStations(db)).find((s) => s.slug === "victoria")!;
+    expect(v.latest).toEqual({ ts: new Date("2026-12-04T06:00:00Z"), heightM: 5.41 });
+    expect(v.previous).toBeNull();
+    expect(v.reference).toBeNull();
+  });
+
   it("registra corridas del scraper", async () => {
     const id = await startRun(db, "scrape");
     await finishRun(db, id, { ok: false, inserted: 0, skipped: 2, error: "timeout" });
