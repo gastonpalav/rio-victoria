@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "./client";
 import { readings, scrapeRuns, stations } from "./schema";
 import type { CurrentRow } from "../parse-current";
@@ -90,40 +91,54 @@ export async function getStations(db: Db): Promise<StationWithLatest[]> {
     .where(eq(stations.hidden, false))
     .orderBy(asc(stations.river), asc(stations.riverOrder));
 
-  const ranked = db
-    .select({
-      stationId: readings.stationId,
-      ts: readings.ts,
-      heightM: readings.heightM,
-      rn: sql<number>`row_number() over (partition by ${readings.stationId} order by ${readings.ts} desc)`.as("rn"),
-    })
+  // Por puerto, con LATERAL: cada subconsulta baja por la clave (station_id, ts) en vez de recorrer toda la tabla.
+  const recent = db
+    .select({ ts: readings.ts, heightM: readings.heightM })
     .from(readings)
-    .as("ranked");
-  const last2 = await db.select().from(ranked).where(lte(ranked.rn, 2));
+    .where(eq(readings.stationId, stations.id))
+    .orderBy(desc(readings.ts))
+    .limit(2)
+    .as("recent");
+  const last2 = await db
+    .select({ stationId: stations.id, ts: recent.ts, heightM: recent.heightM })
+    .from(stations)
+    .innerJoinLateral(recent, sql`true`)
+    .where(eq(stations.hidden, false))
+    .orderBy(stations.id, desc(recent.ts));
 
   const byStation = new Map<number, Point[]>();
   for (const r of last2) {
     const list = byStation.get(r.stationId) ?? [];
-    list[Number(r.rn) - 1] = { ts: new Date(r.ts), heightM: r.heightM };
+    list.push({ ts: new Date(r.ts), heightM: r.heightM });
     byStation.set(r.stationId, list);
   }
+
+  const r = alias(readings, "r");
   const last = db
-    .select({ stationId: readings.stationId, mx: sql<Date>`max(${readings.ts})`.as("mx") })
-    .from(readings)
-    .groupBy(readings.stationId)
+    .select({ mx: sql<Date>`max(${r.ts})`.as("mx") })
+    .from(r)
+    .where(eq(r.stationId, stations.id))
     .as("last");
-  const refs = await db
-    .selectDistinctOn([readings.stationId], { stationId: readings.stationId, ts: readings.ts, heightM: readings.heightM })
+  const ref = db
+    .select({ ts: readings.ts, heightM: readings.heightM })
     .from(readings)
-    .innerJoin(last, eq(last.stationId, readings.stationId))
     .where(
       and(
+        eq(readings.stationId, stations.id),
         lte(readings.ts, sql`${last.mx} - make_interval(hours => ${TREND_WINDOW_H})`),
         gte(readings.ts, sql`${last.mx} - make_interval(hours => ${TREND_MAX_GAP_H})`),
       ),
     )
-    .orderBy(readings.stationId, desc(readings.ts));
-  const refByStation = new Map(refs.map((r) => [r.stationId, { ts: new Date(r.ts), heightM: r.heightM }]));
+    .orderBy(desc(readings.ts))
+    .limit(1)
+    .as("ref");
+  const refs = await db
+    .select({ stationId: stations.id, ts: ref.ts, heightM: ref.heightM })
+    .from(stations)
+    .innerJoinLateral(last, sql`true`)
+    .innerJoinLateral(ref, sql`true`)
+    .where(eq(stations.hidden, false));
+  const refByStation = new Map(refs.map((x) => [x.stationId, { ts: new Date(x.ts), heightM: x.heightM }]));
 
   return all.map((s) => {
     const l = byStation.get(s.id) ?? [];
