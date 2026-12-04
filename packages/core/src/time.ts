@@ -1,8 +1,10 @@
 /** Prefectura publica en hora argentina (UTC−3 fijo, sin horario de verano). */
 const ART_OFFSET_HOURS = 3;
 
+/** Prefectura mezcla idiomas: en diciembre de 2026 publicó "DEC". Se aceptan las dos abreviaturas. */
 const MONTHS: Record<string, number> = {
   ENE: 0, FEB: 1, MAR: 2, ABR: 3, MAY: 4, JUN: 5, JUL: 6, AGO: 7, SEP: 8, OCT: 9, NOV: 10, DIC: 11,
+  JAN: 0, APR: 3, AUG: 7, DEC: 11,
 };
 
 function artToUtc(y: number, mo: number, d: number, h: number, mi: number): Date {
