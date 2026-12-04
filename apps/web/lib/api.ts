@@ -10,6 +10,9 @@ export type StationDto = {
   heightM: number | null;
   prevHeightM: number | null;
   ts: string | null;
+  /** Lectura contra la que se mide la tendencia: hace 24 h, o la última antes de un hueco (hasta 72 h). */
+  refHeightM: number | null;
+  refTs: string | null;
   trend: ReturnType<typeof trendOf> | null;
   level: ReturnType<typeof levelOf> | null;
   alertM: number | null;
@@ -28,7 +31,9 @@ export function toDto(s: StationWithLatest, now: Date): StationDto {
     heightM: l?.heightM ?? null,
     prevHeightM: s.previous?.heightM ?? null,
     ts: l ? l.ts.toISOString() : null,
-    trend: l ? trendOf(l.heightM, s.previous?.heightM ?? null) : null,
+    refHeightM: s.reference?.heightM ?? null,
+    refTs: s.reference ? s.reference.ts.toISOString() : null,
+    trend: l && s.reference ? trendOf(l.heightM, s.reference.heightM) : null,
     level: l ? levelOf(l.heightM, s.alertM, s.evacuationM) : null,
     alertM: s.alertM,
     evacuationM: s.evacuationM,

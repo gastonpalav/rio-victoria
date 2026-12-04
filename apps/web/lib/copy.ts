@@ -1,3 +1,4 @@
+import { trendOf } from "@rio/core/pure";
 import type { StationDto } from "./api";
 
 export const fmtM = (m: number) => m.toFixed(2).replace(".", ",");
@@ -28,11 +29,14 @@ export function upstreamNote(s: Levels): string | null {
   return `a ${cm(s.alertM - s.heightM)} de su nivel de alerta`;
 }
 
-export function changeSentence(s: Pick<StationDto, "heightM" | "prevHeightM">): string | null {
-  if (s.heightM === null || s.prevHeightM === null) return null;
-  const d = s.heightM - s.prevHeightM;
-  if (Math.abs(d) < 0.005) return "Sin cambios desde la lectura anterior.";
-  return `${d > 0 ? "Sube" : "Baja"} ${cm(d)} desde la lectura anterior.`;
+/** Cambio contra la lectura de referencia, con las horas reales: 24 h, o más si hubo un hueco. */
+export function changeSentence(s: Pick<StationDto, "heightM" | "ts" | "refHeightM" | "refTs">): string | null {
+  if (s.heightM === null || s.ts === null || s.refHeightM === null || s.refTs === null) return null;
+  const hours = Math.round((new Date(s.ts).getTime() - new Date(s.refTs).getTime()) / 3_600_000);
+  const when = `en las últimas ${hours} h.`;
+  const trend = trendOf(s.heightM, s.refHeightM);
+  if (trend === "estable") return `Sin cambios ${when}`;
+  return `${trend === "crece" ? "Sube" : "Baja"} ${cm(s.heightM - s.refHeightM)} ${when}`;
 }
 
 export function relativeAge(fromIso: string, now: Date): string {

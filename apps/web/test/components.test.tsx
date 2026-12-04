@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const victoria: StationDto = {
   slug: "victoria", name: "Victoria", river: "PARANA", riverOrder: 25, heightM: 4.85, prevHeightM: 4.84,
-  ts: "2026-11-18T19:00:00.000Z", trend: "crece", level: "alerta", alertM: 4.6, evacuationM: 4.9, periodHours: 2, stale: false,
+  ts: "2026-11-18T19:00:00.000Z", refHeightM: 4.8, refTs: "2026-11-17T19:00:00.000Z", trend: "crece", level: "alerta", alertM: 4.6, evacuationM: 4.9, periodHours: 2, stale: false,
 };
 
 describe("Hero", () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
-import type { Db } from "@rio/core";
+import { type Db, upsertReadings } from "@rio/core";
 import { createTestDb } from "@rio/core/testing";
 import { runScrape } from "@rio/scraper/jobs";
 import { buildStationsPayload, buildReadingsPayload } from "@/lib/api";
@@ -16,10 +16,17 @@ beforeAll(async () => {
 });
 
 describe("GET /api/stations", () => {
-  it("incluye Victoria en alerta y creciendo", async () => {
+  it("incluye Victoria en alerta; sin lectura de hace 24 h no hay tendencia", async () => {
     const p = await buildStationsPayload(db, NOW);
     const v = p.stations.find((s) => s.slug === "victoria")!;
-    expect(v).toMatchObject({ name: "Victoria", river: "PARANA", heightM: 4.85, level: "alerta", trend: "crece", alertM: 4.6, evacuationM: 4.9, stale: false, ts: "2026-11-18T19:00:00.000Z" });
+    expect(v).toMatchObject({ name: "Victoria", river: "PARANA", heightM: 4.85, level: "alerta", trend: null, refHeightM: null, refTs: null, alertM: 4.6, evacuationM: 4.9, stale: false, ts: "2026-11-18T19:00:00.000Z" });
+  });
+  it("la tendencia compara con la lectura de hace 24 h", async () => {
+    const own = await createTestDb();
+    await runScrape(own, async () => mainHtml);
+    await upsertReadings(own, 260, [{ ts: new Date("2026-11-17T19:00:00Z"), heightM: 4.8 }], "tabla");
+    const v = (await buildStationsPayload(own, NOW)).stations.find((s) => s.slug === "victoria")!;
+    expect(v).toMatchObject({ trend: "crece", refHeightM: 4.8, refTs: "2026-11-17T19:00:00.000Z", prevHeightM: 4.84 });
   });
   it("no incluye puertos ocultos", async () => {
     const p = await buildStationsPayload(db, NOW);
