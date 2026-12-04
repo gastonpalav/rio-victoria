@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { levelOf, trendOf, staleness, thresholdsProgress, upstreamOf, describeState } from "../src/domain";
+import { levelOf, trendOf, staleness, thresholdsProgress, upstreamOf } from "../src/domain";
 
 describe("levelOf", () => {
   it("clasifica según los umbrales de Prefectura", () => {
@@ -14,11 +14,16 @@ describe("levelOf", () => {
 });
 
 describe("trendOf", () => {
-  it("crece, baja o estable", () => {
-    expect(trendOf(4.85, 4.84)).toBe("crece");
-    expect(trendOf(4.83, 4.84)).toBe("baja");
-    expect(trendOf(4.84, 4.84)).toBe("estable");
-    expect(trendOf(4.84, null)).toBe("estable");
+  it("menos de 2 cm es estable", () => {
+    expect(trendOf(4.85, 4.84)).toBe("estable");
+    expect(trendOf(4.83, 4.84)).toBe("estable");
+  });
+  it("2 cm o más es crece o baja, aunque la resta en float dé 0,0199…", () => {
+    expect(trendOf(5.43, 5.41)).toBe("crece");
+    expect(trendOf(5.41, 5.52)).toBe("baja");
+  });
+  it("sin referencia es estable", () => {
+    expect(trendOf(5.41, null)).toBe("estable");
   });
 });
 
@@ -63,23 +68,5 @@ describe("upstreamOf", () => {
   });
   it("no incluye ocultos ni otros ríos", () => {
     expect(upstreamOf(all.find((s) => s.slug === "hernandarias")!, all)).toEqual([]);
-  });
-});
-
-describe("describeState", () => {
-  it("creciendo cerca de evacuación", () => {
-    expect(describeState({ heightM: 4.85, prevHeightM: 4.84, alertM: 4.6, evacuationM: 4.9 }))
-      .toBe("Creciendo · faltan 5 cm para el nivel de evacuación de Prefectura");
-  });
-  it("bajando, por debajo de alerta", () => {
-    expect(describeState({ heightM: 4.3, prevHeightM: 4.32, alertM: 4.6, evacuationM: 4.9 }))
-      .toBe("Bajando · faltan 30 cm para el nivel de alerta de Prefectura");
-  });
-  it("por encima de evacuación", () => {
-    expect(describeState({ heightM: 5.71, prevHeightM: 5.7, alertM: 4.7, evacuationM: 5.0 }))
-      .toBe("Creciendo · 71 cm por encima del nivel de evacuación de Prefectura");
-  });
-  it("sin umbrales solo la tendencia", () => {
-    expect(describeState({ heightM: 1.2, prevHeightM: 1.2, alertM: null, evacuationM: null })).toBe("Estable");
   });
 });

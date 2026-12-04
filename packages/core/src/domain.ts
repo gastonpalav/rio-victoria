@@ -8,11 +8,16 @@ export function levelOf(heightM: number, alertM: number | null, evacuationM: num
   return "normal";
 }
 
-export function trendOf(heightM: number, prevHeightM: number | null): Trend {
-  if (prevHeightM === null) return "estable";
-  const d = heightM - prevHeightM;
-  if (Math.abs(d) < 0.005) return "estable";
-  return d > 0 ? "crece" : "baja";
+/** La tendencia compara con la lectura de hace 24 h; si hay un hueco, con la última anterior, hasta 72 h. */
+export const TREND_WINDOW_H = 24;
+export const TREND_MAX_GAP_H = 72;
+
+/** Menos de 2 cm es "estable". Se cuenta en centímetros enteros: 5,43 − 5,41 en float da 0,0199…. */
+export function trendOf(heightM: number, refHeightM: number | null): Trend {
+  if (refHeightM === null) return "estable";
+  const cm = Math.round((heightM - refHeightM) * 100);
+  if (Math.abs(cm) < 2) return "estable";
+  return cm > 0 ? "crece" : "baja";
 }
 
 const DEFAULT_PERIOD_HOURS = 12;
@@ -36,16 +41,4 @@ export function upstreamOf<T extends RiverStation>(station: T, all: T[], n = 3):
     .filter((s) => !s.hidden && s.river === station.river && s.riverOrder < station.riverOrder)
     .sort((a, b) => b.riverOrder - a.riverOrder)
     .slice(0, n);
-}
-
-const TREND_TEXT: Record<Trend, string> = { crece: "Creciendo", baja: "Bajando", estable: "Estable" };
-const cm = (m: number) => `${Math.round(Math.abs(m) * 100)} cm`;
-
-export function describeState(s: { heightM: number; prevHeightM: number | null; alertM: number | null; evacuationM: number | null }): string {
-  const trend = TREND_TEXT[trendOf(s.heightM, s.prevHeightM)];
-  if (s.alertM === null || s.evacuationM === null) return trend;
-  const { toAlertM, toEvacuationM } = thresholdsProgress(s.heightM, s.alertM, s.evacuationM);
-  if (toEvacuationM <= 0) return `${trend} · ${cm(toEvacuationM)} por encima del nivel de evacuación de Prefectura`;
-  if (toAlertM <= 0) return `${trend} · faltan ${cm(toEvacuationM)} para el nivel de evacuación de Prefectura`;
-  return `${trend} · faltan ${cm(toAlertM)} para el nivel de alerta de Prefectura`;
 }
