@@ -5,10 +5,12 @@ import type { CurrentRow } from "../parse-current";
 import { slugify } from "../slug";
 import { isHidden } from "../stations";
 import type { Daily } from "../river-stats";
+import { TREND_MAX_GAP_H, TREND_WINDOW_H } from "../domain";
 
 export type Station = typeof stations.$inferSelect;
 export type Point = { ts: Date; heightM: number };
-export type StationWithLatest = Station & { latest: Point | null; previous: Point | null };
+/** reference: la lectura con la que se mide la tendencia (hace 24 h, o la última antes de un hueco, hasta 72 h). */
+export type StationWithLatest = Station & { latest: Point | null; previous: Point | null; reference: Point | null };
 export type ReadingSource = "tabla" | "historial";
 
 export async function upsertStations(db: Db, rows: CurrentRow[]): Promise<void> {
@@ -105,9 +107,27 @@ export async function getStations(db: Db): Promise<StationWithLatest[]> {
     list[Number(r.rn) - 1] = { ts: new Date(r.ts), heightM: r.heightM };
     byStation.set(r.stationId, list);
   }
+  const last = db
+    .select({ stationId: readings.stationId, mx: sql<Date>`max(${readings.ts})`.as("mx") })
+    .from(readings)
+    .groupBy(readings.stationId)
+    .as("last");
+  const refs = await db
+    .selectDistinctOn([readings.stationId], { stationId: readings.stationId, ts: readings.ts, heightM: readings.heightM })
+    .from(readings)
+    .innerJoin(last, eq(last.stationId, readings.stationId))
+    .where(
+      and(
+        lte(readings.ts, sql`${last.mx} - make_interval(hours => ${TREND_WINDOW_H})`),
+        gte(readings.ts, sql`${last.mx} - make_interval(hours => ${TREND_MAX_GAP_H})`),
+      ),
+    )
+    .orderBy(readings.stationId, desc(readings.ts));
+  const refByStation = new Map(refs.map((r) => [r.stationId, { ts: new Date(r.ts), heightM: r.heightM }]));
+
   return all.map((s) => {
     const l = byStation.get(s.id) ?? [];
-    return { ...s, latest: l[0] ?? null, previous: l[1] ?? null };
+    return { ...s, latest: l[0] ?? null, previous: l[1] ?? null, reference: refByStation.get(s.id) ?? null };
   });
 }
 
