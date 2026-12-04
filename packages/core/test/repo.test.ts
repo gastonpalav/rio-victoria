@@ -68,6 +68,38 @@ describe("repo", () => {
     expect(all.find((s) => s.slug === "rosario")!.latest).toBeNull();
   });
 
+  it("getStations trae como referencia la lectura de hace 24 h o la anterior más cercana", async () => {
+    // última 12-04 09:00; 12-03 09:00 es exactamente −24 h; 12-03 12:00 queda dentro de la ventana y no cuenta
+    await upsertReadings(db, 260, [
+      { ts: new Date("2026-12-04T09:00:00Z"), heightM: 5.41 },
+      { ts: new Date("2026-12-03T12:00:00Z"), heightM: 5.45 },
+      { ts: new Date("2026-12-03T09:00:00Z"), heightM: 5.47 },
+      { ts: new Date("2026-12-03T06:00:00Z"), heightM: 5.48 },
+    ], "tabla");
+    const v = (await getStations(db)).find((s) => s.slug === "victoria")!;
+    expect(v.reference).toEqual({ ts: new Date("2026-12-03T09:00:00Z"), heightM: 5.47 });
+  });
+
+  it("con un hueco usa la última lectura antes del hueco, hasta 72 h", async () => {
+    await upsertReadings(db, 260, [
+      { ts: new Date("2026-12-04T06:00:00Z"), heightM: 5.41 },
+      { ts: new Date("2026-12-02T12:00:00Z"), heightM: 5.52 }, // 42 h antes
+    ], "tabla");
+    const v = (await getStations(db)).find((s) => s.slug === "victoria")!;
+    expect(v.reference).toEqual({ ts: new Date("2026-12-02T12:00:00Z"), heightM: 5.52 });
+  });
+
+  it("sin lectura entre 24 y 72 h antes, no hay referencia", async () => {
+    await upsertReadings(db, 260, [
+      { ts: new Date("2026-12-04T06:00:00Z"), heightM: 5.41 },
+      { ts: new Date("2026-12-04T03:00:00Z"), heightM: 5.41 },
+      { ts: new Date("2026-11-30T06:00:00Z"), heightM: 5.41 }, // 96 h antes
+    ], "tabla");
+    const all = await getStations(db);
+    expect(all.find((s) => s.slug === "victoria")!.reference).toBeNull();
+    expect(all.find((s) => s.slug === "rosario")!.reference).toBeNull(); // sin lecturas
+  });
+
   it("registra corridas del scraper", async () => {
     const id = await startRun(db, "scrape");
     await finishRun(db, id, { ok: false, inserted: 0, skipped: 2, error: "timeout" });

@@ -124,3 +124,20 @@ describe("inaLevelNote", () => {
     expect(inaLevelNote({ loM: 5, hiM: 5 }, { alertM: null, evacuationM: null })).toBeNull();
   });
 });
+
+import { changeSentence } from "@/lib/copy";
+
+describe("changeSentence", () => {
+  const base = { heightM: 5.41, ts: "2026-12-04T09:00:00.000Z", refTs: "2026-12-03T09:00:00.000Z" };
+  it("dice cuánto cambió en 24 h", () => {
+    expect(changeSentence({ ...base, refHeightM: 5.52 })).toBe("Baja 11 cm en las últimas 24 h.");
+    expect(changeSentence({ ...base, refHeightM: 5.38 })).toBe("Sube 3 cm en las últimas 24 h.");
+    expect(changeSentence({ ...base, refHeightM: 5.4 })).toBe("Sin cambios en las últimas 24 h.");
+  });
+  it("con un hueco dice las horas reales", () => {
+    expect(changeSentence({ ...base, refTs: "2026-12-02T16:00:00.000Z", refHeightM: 5.52 })).toBe("Baja 11 cm en las últimas 41 h.");
+  });
+  it("sin referencia no dice nada", () => {
+    expect(changeSentence({ ...base, refHeightM: null, refTs: null })).toBeNull();
+  });
+});
