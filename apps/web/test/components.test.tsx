@@ -22,6 +22,13 @@ describe("Hero", () => {
     expect(screen.getByText("Creciendo")).toBeTruthy();
     expect(document.body.textContent).toContain("Faltan 5 cm para el nivel de evacuación de Prefectura");
   });
+  it("sin lectura de hace 24 h no muestra tendencia ni cambio, pero sí la altura", () => {
+    render(<Hero station={{ ...victoria, trend: null, refHeightM: null, refTs: null }} />);
+    expect(screen.getByText("4,85")).toBeTruthy();
+    expect(screen.queryByText("Creciendo")).toBeNull();
+    expect(document.body.textContent).not.toContain("en las últimas");
+    expect(document.body.textContent).toContain("Faltan 5 cm para el nivel de evacuación de Prefectura");
+  });
   it("con dato viejo avisa y no lo presenta como actual", () => {
     render(<Hero station={{ ...victoria, ts: "2026-11-15T15:00:00.000Z", stale: true }} />);
     expect(document.body.textContent).toContain("Prefectura no publicó datos nuevos desde 15/11 12:00");

@@ -78,13 +78,14 @@ curl "https://<dominio>/api/stations/victoria/readings?from=2026-10-01&to=2026-1
 ```json
 {
   "slug": "victoria", "name": "Victoria", "river": "PARANA",
-  "heightM": 4.85, "ts": "2026-11-18T19:00:00.000Z",
+  "heightM": 4.85, "ts": "2026-11-18T19:00:00.000Z", "prevHeightM": 4.84,
+  "refHeightM": 4.80, "refTs": "2026-11-17T19:00:00.000Z",
   "trend": "crece", "level": "alerta",
   "alertM": 4.6, "evacuationM": 4.9, "stale": false
 }
 ```
 
-`level` es `normal`, `alerta`, `evacuacion` o `sin-umbral`. Las horas van en UTC; Prefectura publica en hora argentina (UTC−3).
+`level` es `normal`, `alerta`, `evacuacion` o `sin-umbral`. `trend` (`crece`, `baja` o `estable`) compara `heightM` con `refHeightM`: la lectura de hace 24 h, o la última antes de un hueco (hasta 72 h; `refTs` dice cuál). Si no hay ninguna en ese rango, `trend`, `refHeightM` y `refTs` son `null` aunque haya altura. `prevHeightM` es la lectura anterior, como la publica Prefectura. Las horas van en UTC; Prefectura publica en hora argentina (UTC−3).
 
 ## Correrlo local
 
@@ -111,7 +112,7 @@ cd apps/web && npm run dev
 | `SITE_URL` | Vercel (opcional) | URL base para las imágenes de vista previa |
 | `REPO_URL` | opcional | se agrega al User-Agent del scraper |
 
-El servicio de Railway corre `npm start -- trigger` (ver `railway.json`) cada 30 minutos: dispara la lectura en Vercel y, a las 06 UTC, también el relleno de huecos con el historial.
+El servicio de Railway corre `npm start -- trigger` cada 30 minutos: dispara la lectura en Vercel y, a las 06 UTC, también el relleno de huecos con el historial. La configuración del servicio está en `.railway/railway.ts` (infraestructura como código de Railway); `railway config plan` muestra si difiere de lo que corre. En Windows, el SDK busca la CLI en la variable `_`: si falla con "requires Railway CLI 5.42.1", apuntala a `bin/railway.exe` dentro del paquete global `@railway/cli` (en PowerShell, `$env:_ = <esa ruta>`).
 
 ## Stack
 
