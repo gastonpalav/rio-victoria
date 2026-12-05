@@ -112,7 +112,7 @@ cd apps/web && npm run dev
 | `SITE_URL` | Vercel (opcional) | URL base para las imágenes de vista previa |
 | `REPO_URL` | opcional | se agrega al User-Agent del scraper |
 
-El servicio de Railway corre `npm start -- trigger` (ver `railway.json`) cada 30 minutos: dispara la lectura en Vercel y, a las 06 UTC, también el relleno de huecos con el historial.
+El servicio de Railway corre `npm start -- trigger` cada 30 minutos: dispara la lectura en Vercel y, a las 06 UTC, también el relleno de huecos con el historial. La configuración del servicio está en `.railway/railway.ts` (infraestructura como código de Railway); `railway config plan` muestra si difiere de lo que corre. En Windows, el SDK busca la CLI en la variable `_`: si falla con "requires Railway CLI 5.42.1", apuntala a `bin/railway.exe` dentro del paquete global `@railway/cli` (en PowerShell, `$env:_ = <esa ruta>`).
 
 ## Stack
 

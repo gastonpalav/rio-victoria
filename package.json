@@ -16,5 +16,8 @@
   "packageManager": "npm@11.4.2",
   "dependencies": {
     "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "railway": "^3.20.3"
   }
 }
